@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>برنامج التقييم التفاعلي - قضايا معاصرة في التعليم</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --container-bg: #1e1e1e;
+            --primary-color: #bb86fc;
+            --secondary-color: #03dac6;
+            --text-color: #e0e0e0;
+            --correct-color: #4caf50;
+            --incorrect-color: #cf6679;
+            --hover-color: #3700b3;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background-color: var(--container-bg);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            max-width: 800px;
+            text-align: center;
+        }
+
+        h1, h2 { color: var(--primary-color); }
+        
+        button {
+            background-color: var(--primary-color);
+            color: #000;
+            border: none;
+            padding: 15px 25px;
+            margin: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background-color: var(--hover-color);
+            color: #fff;
+            transform: translateY(-2px);
+        }
+
+        .hidden { display: none; }
+
+        /* تنسيقات شريط التقدم */
+        .progress-container {
+            width: 100%;
+            height: 12px;
+            background-color: #333;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background-color: var(--secondary-color);
+            transition: width 0.5s ease-in-out;
+            border-radius: 6px;
+        }
+
+        .question-text {
+            font-size: 22px;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .option-btn {
+            background-color: #2c2c2c;
+            color: var(--text-color);
+            border: 2px solid transparent;
+            text-align: right;
+            padding: 15px;
+            font-size: 18px;
+            border-radius: 10px;
+        }
+
+        .option-btn:hover { border-color: var(--secondary-color); }
+
+        .correct {
+            background-color: rgba(76, 175, 80, 0.2);
+            border-color: var(--correct-color);
+        }
+
+        .incorrect {
+            background-color: rgba(207, 102, 121, 0.2);
+            border-color: var(--incorrect-color);
+        }
+
+        .explanation {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #333;
+            border-right: 5px solid var(--secondary-color);
+            border-radius: 5px;
+            font-size: 16px;
+            text-align: right;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            font-weight: bold;
+            color: var(--secondary-color);
+        }
+
+        #final-message {
+            margin-top: 30px;
+            font-size: 20px;
+            color: var(--secondary-color);
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="start-screen">
+        <h1>مرحباً بك في برنامج التقييم التفاعلي</h1>
+        <p>مقرر: قضايا معاصرة في التعليم</p>
+        <button onclick="showChapterSelection()">ابدأ الاختبار</button>
+    </div>
+
+    <div class="container hidden" id="chapter-selection-screen">
+        <h2>اختر نوع الاختبار</h2>
+        <button onclick="startQuiz('all')">اختبار شامل (جميع الفصول)</button>
+        <button onclick="startQuiz('1')">الفصل الأول: العولمة</button>
+        <button onclick="startQuiz('3')">الفصل الثالث: التنمية المستدامة</button>
+        <button onclick="startQuiz('4')">الفصل الرابع: عادات العقل</button>
+        <button onclick="startQuiz('6')">الفصل السادس: التفكير التأملي</button>
+        <button onclick="startQuiz('7')">الفصل السابع: التفكير المستقبلي</button>
+    </div>
+
+    <div class="container hidden" id="quiz-screen">
+        <div class="progress-container">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+
+        <div class="status-bar">
+            <span id="question-counter">سؤال 1 / 50</span>
+            <span id="score-counter">الدرجة: 0</span>
+        </div>
+        <div class="question-text" id="question-text">نص السؤال هنا</div>
+        <div class="options-container" id="options-container">
+        </div>
+        <div id="explanation-container" class="explanation hidden"></div>
+        <button id="next-btn" class="hidden" onclick="nextQuestion()">السؤال التالي</button>
+    </div>
+
+    <div class="container hidden" id="result-screen">
+        <h1>النتيجة النهائية</h1>
+        <h2 id="final-score"></h2>
+        <p id="grade-text" style="font-size: 24px; font-weight: bold;"></p>
+        <div style="display: flex; justify-content: space-around; margin: 20px 0;">
+            <p style="color: var(--correct-color);">إجابات صحيحة: <span id="correct-count"></span></p>
+            <p style="color: var(--incorrect-color);">إجابات خاطئة: <span id="incorrect-count"></span></p>
+        </div>
+        <div id="final-message">
+            نتمنى لكم التوفيق والنجاح والسداد من الله في كل خطواتك 🌟<br>
+            اللهم اجعل هذا العمل علماً ينتفع به، ووفقنا لما تحبه وترضاه.<br>
+            لا تنسونا بالدعاء.
+        </div>
+        <button onclick="location.reload()">إعادة الاختبار</button>
+    </div>
+
+    <audio id="correct-sound" src="https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3"></audio>
+    <audio id="incorrect-sound" src="https://assets.mixkit.co/active_storage/sfx/2003/2003-preview.mp3"></audio>
+
+    <script>
+        const questionsData = [
+            { chapter: '1', type: 'mcq', question: "ما هو تعريف العولمة حسب أنتوني غيدنز؟", options: ["اتجاه تاريخي نحو انكماش العالم", "مرحلة جديدة تتكثف فيها العلاقات الاجتماعية على الصعيد العالمي", "حرية انتقال الأموال والسلع", "تدمير الهويات القومية"], correctIndex: 1, explanation: "عرفها غيدنز بأنها مرحلة جديدة تتكثف فيها العلاقات الاجتماعية على الصعيد العالمي حيث يحدث تلاحم بين الداخل والخارج." },
+            { chapter: '1', type: 'tf', question: "العالمية تعني التطلع لنقل الخاص للمستوى العالمي، بينما العولمة تعني احتواء العالم وفرض الهيمنة.", options: ["صح", "خطأ"], correctIndex: 0, explanation: "إجابة صحيحة. العالمية تحافظ على الخصوصية، أما العولمة تفرض الهيمنة وتمحو الخصوصية والذاتية." },
+            { chapter: '1', type: 'mcq', question: "من الآثار السلبية للعولمة:", options: ["الاهتمام بالفكر المستقبلي", "تقوية الروابط الإقليمية", "تدمير الهويات القومية والثقافة القومية للشعوب", "استنهاض الهمم للتميز"], correctIndex: 2, explanation: "من الآثار السلبية للعولمة تدمير الهويات، شيوع الاتكالية، والتبعية الثقافية." },
+            { chapter: '1', type: 'mcq', question: "كيف يجب أن يواجه المنهج الدراسي العولمة؟", options: ["بالحفظ والتلقين", "بإكساب المتعلم مقومات ثقافة العقل وقدرات الإبداع", "بالتركيز على الثقافة المحلية فقط", "بفصل المواد العلمية عن الأدبية"], correctIndex: 1, explanation: "يجب مراعاة إكساب المتعلم سمات الإنسان الجديد كالحوار والإبداع والابتكار." },
+            { chapter: '3', type: 'mcq', question: "متى ظهر مصطلح التنمية المستدامة لأول مرة؟", options: ["تقرير نادي روما 1972", "مؤتمر البرازيل 1992", "تقرير بورتلاند 1987", "قمة جوهانسبرغ"], correctIndex: 2, explanation: "ظهر المصطلح لأول مرة بشكل رسمي في تقرير بورتلاند عام 1987 الذي نشرته اللجنة العالمية للبيئة والتنمية." },
+            { chapter: '3', type: 'tf', question: "البعد السياسي لا يؤثر بشكل كبير على بقية أبعاد التنمية المستدامة.", options: ["صح", "خطأ"], correctIndex: 1, explanation: "خطأ، البعد السياسي له أثر بالغ يعيق أو يدفع التنمية المستدامة لأنه الركيزة الأساسية للحكم وإدارة الحياة السياسية." },
+            { chapter: '3', type: 'mcq', question: "أي الأبعاد التالية يهتم بالعدالة في توزيع الثروة بين أفراد المجتمع وإيصال الخدمات؟", options: ["البعد الاقتصادي", "البعد الاجتماعي", "البعد البيئي", "البعد التكنولوجي"], correctIndex: 1, explanation: "البعد الاجتماعي يعني العدالة في التوزيع وإيصال الخدمات كالتعليم والصحة للفئات الفقيرة." },
+            { chapter: '3', type: 'mcq', question: "من معوقات تحقيق التنمية المستدامة في الدول العربية:", options: ["المشاركة الفعالة للمجتمع المدني", "الاستقرار السياسي", "الاعتماد على التقنيات المحلية", "ضعف إمكانات بعض المؤسسات التعليمية والبحثية"], correctIndex: 3, explanation: "من المعوقات ضعف مؤسسات البحث وتأخرها عن التقدم التقني ومحدودية الموارد والفقر." },
+            { chapter: '4', type: 'mcq', question: "تعرف عادات العقل بأنها:", options: ["التركيز على الإجابة الصحيحة فقط", "نمط من الأداءات الذكية تقود المتعلم لأفعال إنتاجية عند مواجهة مشكلات", "استذكار المعلومات القديمة", "معرفة الإجابة فوراً دون تفكير"], correctIndex: 1, explanation: "عادات العقل هي استجابات ذكية متكررة تقود لإنتاج المعرفة بدلاً من استذكارها." },
+            { chapter: '4', type: 'tf', question: "إهمال استخدام عادات العقل يسبب القصور في نتائج العملية التعليمية.", options: ["صح", "خطأ"], correctIndex: 0, explanation: "صحيح، العادات العقلية الضعيفة تؤدي إلى تعلم ضعيف بغض النظر عن مستوى المهارة." },
+            { chapter: '4', type: 'mcq', question: "من خصائص الأشخاص الذين يتميزون بعادات العقل 'الحساسية'، وتعني:", options: ["البكاء عند الفشل", "ملاحظة وإدراك الفرص المناسبة لاستخدام نمط التفكير الصحيح", "الالتزام بالعمل الموكل", "التهور في القرارات"], correctIndex: 1, explanation: "الحساسية هي قدرة الفرد على ملاحظة متى يكون هناك نوع معين من التفكير يتناسب مع مهمة معينة." },
+            { chapter: '4', type: 'mcq', question: "عادة 'التفكير بمرونة' تعني:", options: ["الالتزام بالمهمة حتى نهايتها", "النظر في وجهات النظر البديلة والانفتاح على التغيير", "استخدام الحواس في جمع البيانات", "تأجيل إعطاء حكم فوري"], correctIndex: 1, explanation: "التفكير بمرونة هو التعامل مع مصادر متعددة وانفتاح العقل للبيانات الجديدة." },
+            { chapter: '6', type: 'mcq', question: "التفكير التأملي يطلق عليه أحياناً:", options: ["التفكير الإبداعي", "التفكير لحل المشكلات أو التفكير المنظم", "التفكير العاطفي", "التفكير الخيالي"], correctIndex: 1, explanation: "يستخدم له اسم التفكير المنظم أو حل المشكلات لأنه يوجه العمليات نحو أهداف محددة." },
+            { chapter: '6', type: 'tf', question: "التفكير التأملي يعتمد بشكل أساسي على الحفظ واستدعاء المعرفة السابقة فقط.", options: ["صح", "خطأ"], correctIndex: 1, explanation: "خطأ. التفكير التأملي يهدف لاستخدام المعرفة السابقة للحصول على معرفة جديدة ولا يقتصر على الاستدعاء." },
+            { chapter: '6', type: 'mcq', question: "أي من المستويات التالية ليس من مستويات التفكير التأملي حسب 'HEA-JIN'؟", options: ["مستوى الاستدعاء", "مستوى الفهم أو التعقل", "مستوى الاندفاع", "مستوى التأمل"], correctIndex: 2, explanation: "المستويات الثلاثة هي الاستدعاء، الفهم/التعقل، والتأمل. الاندفاع ليس منها." },
+            { chapter: '6', type: 'mcq', question: "من خصائص التفكير التأملي:", options: ["يعتمد على العشوائية", "تفكير فوق معرفي يوجد فيه استراتيجيات حل المشكلات", "لا يتطلب مقاييس عالية", "ينفصل عن النشاط العلمي"], correctIndex: 1, explanation: "هو تفكير فوق معرفي وفعال ويتبع منهجية واضحة." },
+            { chapter: '7', type: 'mcq', question: "أين بدأ التفكير المستقبلي المعاصر كعلم منظم بعد الحرب العالمية الثانية؟", options: ["في المدارس اليابانية", "في مؤسسات الجيش الأمريكي (مؤسسة راند)", "في الجامعات الأوروبية", "عند فلاسفة اليونان"], correctIndex: 1, explanation: "بدأ في مؤسسات الجيش الأمريكي وتحديداً مؤسسة راند للأغراض الاستراتيجية." },
+            { chapter: '7', type: 'tf', question: "مبدأ الاستمرارية في الدراسات المستقبلية يعني توقع أن تتكرر أنماط الحوادث من وقت لآخر.", options: ["صح", "خطأ"], correctIndex: 1, explanation: "خطأ. هذا تعريف 'مبدأ التماثل'. أما التراكم فهو امتداد الحاضر بنفس الشكل كبقاء الأنهار في مكانها." },
+            { chapter: '7', type: 'mcq', question: "مهارة التفكير المستقبلي التي تعني 'تكوين صور متكاملة للأحداث في فترة مستقبلية في ضوء الابتكار':", options: ["التوقع", "التخطيط", "التصور", "التنبؤ"], correctIndex: 2, explanation: "التصور هو وضع سيناريوهات وتكوين صور متكاملة مدعمة بالخيال العلمي." },
+            { chapter: '7', type: 'mcq', question: "لماذا تزداد أهمية التفكير المستقبلي اليوم؟", options: ["لأن المجتمع يعيش في استقرار تام", "لأنه يركز على الذاكرة التاريخية حصراً", "للمساعدة على فحص البدائل والتكيف وتفسير المتغيرات", "لتجنب التكنولوجيا"], correctIndex: 2, explanation: "الهدف هو مساعدة النشء على المقارنة بين البدائل والتكيف مع عصر الانفجار المعرفي." }
+        ];
+
+        let currentFilteredQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let correctAnswers = 0;
+        let incorrectAnswers = 0;
+        let isAnswered = false;
+
+        function playSound(isCorrect) {
+            const soundId = isCorrect ? 'correct-sound' : 'incorrect-sound';
+            const audio = document.getElementById(soundId);
+            audio.currentTime = 0;
+            audio.play().catch(e => console.log("Sound play prevented"));
+        }
+
+        function showChapterSelection() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('chapter-selection-screen').classList.remove('hidden');
+        }
+
+        function startQuiz(chapter) {
+            if (chapter === 'all') {
+                currentFilteredQuestions = [...questionsData];
+            } else {
+                currentFilteredQuestions = questionsData.filter(q => q.chapter === chapter);
+            }
+            
+            currentFilteredQuestions.sort(() => Math.random() - 0.5);
+            
+            currentQuestionIndex = 0;
+            score = 0;
+            correctAnswers = 0;
+            incorrectAnswers = 0;
+            
+            document.getElementById('chapter-selection-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            
+            loadQuestion();
+        }
+
+        function updateProgress() {
+            const progressPercent = (currentQuestionIndex / currentFilteredQuestions.length) * 100;
+            document.getElementById('progress-bar').style.width = progressPercent + '%';
+        }
+
+        function loadQuestion() {
+            isAnswered = false;
+            updateProgress(); 
+
+            document.getElementById('next-btn').classList.add('hidden');
+            document.getElementById('explanation-container').classList.add('hidden');
+            
+            const q = currentFilteredQuestions[currentQuestionIndex];
+            document.getElementById('question-counter').innerText = `سؤال ${currentQuestionIndex + 1} / ${currentFilteredQuestions.length}`;
+            document.getElementById('score-counter').innerText = `الدرجة: ${score}`;
+            document.getElementById('question-text').innerText = q.question;
+            
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedIndex, btnElement) {
+            if (isAnswered) return;
+            isAnswered = true;
+            
+            const q = currentFilteredQuestions[currentQuestionIndex];
+            const options = document.getElementsByClassName('option-btn');
+            
+            if (selectedIndex === q.correctIndex) {
+                btnElement.classList.add('correct');
+                score += 1;
+                correctAnswers += 1;
+                playSound(true);
+            } else {
+                btnElement.classList.add('incorrect');
+                options[q.correctIndex].classList.add('correct');
+                incorrectAnswers += 1;
+                playSound(false);
+            }
+            
+            document.getElementById('score-counter').innerText = `الدرجة: ${score}`;
+            
+            const expContainer = document.getElementById('explanation-container');
+            expContainer.innerHTML = `<strong>التفسير:</strong> ${q.explanation}`;
+            expContainer.classList.remove('hidden');
+            
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < currentFilteredQuestions.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            
+            document.getElementById('progress-bar').style.width = '100%';
+            
+            const percentage = (score / currentFilteredQuestions.length) * 100;
+            document.getElementById('final-score').innerText = `${score} من ${currentFilteredQuestions.length} (${percentage.toFixed(1)}%)`;
+            
+            document.getElementById('correct-count').innerText = correctAnswers;
+            document.getElementById('incorrect-count').innerText = incorrectAnswers;
+            
+            let grade = "";
+            let color = "";
+            if (percentage >= 90) { grade = "ممتاز 🏆"; color = "#4caf50"; }
+            else if (percentage >= 75) { grade = "جيد جداً 🌟"; color = "#8bc34a"; }
+            else if (percentage >= 60) { grade = "جيد 👍"; color = "#ffeb3b"; }
+            else if (percentage >= 50) { grade = "مقبول 📚"; color = "#ff9800"; }
+            else { grade = "تحتاج إلى مراجعة المقرر 💡"; color = "#f44336"; }
+            
+            const gradeEl = document.getElementById('grade-text');
+            gradeEl.innerText = `التقدير: ${grade}`;
+            gradeEl.style.color = color;
+        }
+    </script>
+</body>
+</html>
